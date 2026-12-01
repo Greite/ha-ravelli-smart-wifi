@@ -478,12 +478,9 @@ async def test_ktr_hydro(
 
 
 @pytest.mark.usefixtures("enable_all_entities")
-@pytest.mark.parametrize("model", [5, 14])
-async def test_unread_ktr_like_board(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, model: int
-) -> None:
-    """KTR-AIR and STILO: target and power, no code with a meaning, no room temperature."""
-    module = await setup_model(hass, aioclient_mock, model)
+async def test_stilo(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    """Model 14: target and power, no code with a meaning, no room temperature."""
+    module = await setup_model(hass, aioclient_mock, 14)
     registry = er.async_get(hass)
 
     for key in ("duct_right", "duct_left", "water"):
@@ -505,6 +502,37 @@ async def test_unread_ktr_like_board(
     await call(hass, "stove", "set_temperature", temperature=22)
     await call(hass, "stove", "set_fan_mode", fan_mode="4")
     assert module.categories[2][50] == 22
+    assert module.categories[2][51] == 4
+
+
+@pytest.mark.usefixtures("enable_all_entities")
+async def test_ktr_air(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Model 5: room temperature in register 6; code 0 is not trusted as off."""
+    module = await setup_model(hass, aioclient_mock, 5)
+    registry = er.async_get(hass)
+
+    for key in ("duct_right", "duct_left", "water"):
+        assert not exists(hass, key)
+    for key in ("comfort_delta", "comfort_delay"):
+        assert registry.async_get_entity_id("number", DOMAIN, f"{MAC}_{key}") is None
+    assert registry.async_get_entity_id("sensor", DOMAIN, f"{MAC}_front_fan") is None
+    assert module.count(PATH_GET, key="020", category="6") == 0
+
+    stove = climate(hass, "stove")
+    # Code 0 was read as off, but eco stop was never read: it may share it.
+    assert module.common[2] == 0
+    assert stove.state == "heat"
+    assert stove.attributes.get("hvac_action") is None
+    assert hass.states.get(entity_id_for(hass, "sensor", "status")).state == "unknown"
+    assert stove.attributes["current_temperature"] == 9
+    ambient = entity_id_for(hass, "sensor", "ambient_temperature")
+    assert float(hass.states.get(ambient).state) == 9
+
+    await call(hass, "stove", "set_temperature", temperature=21)
+    await call(hass, "stove", "set_fan_mode", fan_mode="4")
+    assert module.categories[2][50] == 21
     assert module.categories[2][51] == 4
 
 
@@ -720,16 +748,10 @@ async def test_ktr_hydro_schedule_switch_is_unknown_when_flags_disagree(
     assert bool(response[calendar]["events"]) is (expected != "off")
 
 
-UNREAD_THERMOSTATS = [
-    (11, "stove"),
-    (11, "water"),
-    (12, "stove"),
-    (14, "stove"),
-    (5, "stove"),
-]
+UNREAD_THERMOSTATS = [(11, "stove"), (11, "water"), (12, "stove"), (14, "stove")]
 
 
-@pytest.mark.parametrize(("model", "key"), UNREAD_THERMOSTATS)
+@pytest.mark.parametrize(("model", "key"), [*UNREAD_THERMOSTATS, (5, "stove")])
 @pytest.mark.parametrize("status", [0, 5, 42])
 async def test_unread_board_turn_on_is_refused(
     hass: HomeAssistant,
@@ -907,6 +929,39 @@ async def test_ktr_hydro_turn_off(
         await call(hass, "stove", "turn_off")
         # Off with register 3 read as 0: nothing to stop.
         sent = 0 if status == 0 and alarm == 0 else 1
+
+    assert module.count(PATH_GET, key="022", status="0") == sent
+    assert module.count(PATH_GET, key="022", status="1") == 0
+
+
+@pytest.mark.parametrize("alarm", [0, 255, None])
+@pytest.mark.parametrize("flame", [0, 1, 255])
+@pytest.mark.parametrize("status", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 42])
+async def test_ktr_air_turn_off(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    status: int,
+    flame: int,
+    alarm: int | None,
+) -> None:
+    """Off waits for the flame in 1, 2 and 4 only; else it is sent, from 0 too.
+
+    Code 0 is not trusted as off while eco stop was never read on this board:
+    off is not skipped there.
+    """
+    module = await setup_model(hass, aioclient_mock, 5)
+    module.common[2] = status
+    set_alarm(module, alarm)
+    module.extra["flame"] = flame
+
+    if status in (1, 2, 4) and flame == 0:
+        with pytest.raises(ServiceValidationError) as err:
+            await call(hass, "stove", "turn_off")
+        assert err.value.translation_key == "turn_off_during_ignition"
+        sent = 0
+    else:
+        await call(hass, "stove", "turn_off")
+        sent = 1
 
     assert module.count(PATH_GET, key="022", status="0") == sent
     assert module.count(PATH_GET, key="022", status="1") == 0

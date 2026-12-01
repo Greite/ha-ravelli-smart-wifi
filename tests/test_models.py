@@ -309,7 +309,7 @@ def test_supported_models() -> None:
         assert not SUPPORTED_MODELS[code].has_ducting
 
 
-@pytest.mark.parametrize("model", [5, 11, 12, 14])
+@pytest.mark.parametrize("model", [11, 12, 14])
 @pytest.mark.parametrize("code", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 42])
 def test_unread_board_status_means_nothing(model: int, code: int) -> None:
     """No code was read on these boards: each is unknown, on and not igniting."""
@@ -321,6 +321,34 @@ def test_unread_board_status_means_nothing(model: int, code: int) -> None:
     assert decoded.is_igniting is False
     assert decoded.in_alarm is False
     assert SUPPORTED_MODELS[model].off_verified is False
+
+
+@pytest.mark.parametrize(
+    ("code", "key", "igniting"),
+    [
+        # Read as off, but eco stop was never read on this board: no key.
+        (0, "unknown", False),
+        (1, "waiting_start", True),
+        (2, "ignition", True),
+        (3, "unknown", False),
+        (4, "flame_present", True),
+        (5, "working", False),
+        (6, "unknown", False),
+        (7, "final_cleaning", False),
+        (8, "unknown", False),
+        (9, "unknown", False),
+        (42, "unknown", False),
+    ],
+)
+def test_ktr_air_status(code: int, key: str, igniting: bool) -> None:
+    """Codes read on the display over one cycle; none is trusted as off yet."""
+    decoded = state({2: code}, model=5)
+
+    assert decoded.status_key == key
+    assert decoded.is_igniting is igniting
+    assert decoded.is_on is True
+    assert decoded.in_alarm is False
+    assert SUPPORTED_MODELS[5].off_verified is False
 
 
 def test_a_board_must_name_its_off_codes() -> None:
@@ -402,10 +430,15 @@ def test_ktr_hydro_temperatures() -> None:
     assert state({2: 5, 1: 0}, model=6).water_temperature is None
 
 
-@pytest.mark.parametrize("model", [5, 14])
-def test_unread_ktr_like_board_has_no_ambient_temperature(model: int) -> None:
+def test_stilo_has_no_ambient_temperature() -> None:
     """The page says register 0 in halves, as it does for KTR-AIR BLDC where it was wrong."""
-    assert state({2: 5, 0: 43, 6: 21}, model=model).ambient_temperature is None
+    assert state({2: 5, 0: 43, 6: 21}, model=14).ambient_temperature is None
+
+
+def test_ktr_air_ambient_temperature() -> None:
+    """Room from register 6 in whole degrees, as read against the display."""
+    assert state({2: 0, 0: 0, 6: 9}, model=5).ambient_temperature == 9
+    assert state({2: 0, 0: 0, 6: 0}, model=5).ambient_temperature is None
 
 
 def test_air_touch_ambient_temperature() -> None:

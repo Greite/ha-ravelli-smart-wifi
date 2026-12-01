@@ -115,6 +115,18 @@ AIR_TOUCH_STATUS_KEYS: dict[int, str] = {
     5: "working",
     7: "final_cleaning",
 }
+# Codes of a KTR-AIR stove, read on its display over one cycle started and
+# stopped from the page of the module: 1 "Restart / Cleaning", 2 "Ignition",
+# 4 "Flame Presence", 5 "Work", 7 "Final cleaning". 0 showed OFF twice, but
+# eco stop was never read: until it is, 0 has no key, so off is never skipped
+# there. 3 and 6 were never seen.
+KTR_AIR_STATUS_KEYS: dict[int, str] = {
+    1: "waiting_start",
+    2: "ignition",
+    4: "flame_present",
+    5: "working",
+    7: "final_cleaning",
+}
 # The page of the module calls 8 and 9 alarms on the RDS boards. Code 9 was
 # seen once with an alarm on the display, 8 never: they are kept to refuse
 # turning on.
@@ -247,22 +259,24 @@ SUPPORTED_MODELS: dict[int, StoveModel] = {
     # Transcribed from the page of the module, which shows it with the
     # screen of KTR-AIR BLDC: the main, power and clock registers, and the
     # same ducting registers (175, 183 to 193), not read: category 2 only.
-    # Status tables are per board: the KTR-AIR BLDC one says nothing about
-    # this one. Each code is unknown, counts as on and never as an ignition,
-    # so off is always sent and turning on is refused. The page says ambient
-    # in register 0 in half degrees, as it does for KTR-AIR BLDC where
-    # register 6 held it: no ambient until read against a display.
+    # Status codes and the room temperature in register 6, in whole degrees,
+    # were read on the display over one cycle. No code is trusted as off
+    # while eco stop was not read: turning on is refused, and off is sent
+    # from 0 too; in 1, 2 and 4 it waits for the flame, as on KTR-AIR BLDC.
     5: StoveModel(
         code=5,
         name="KTR-AIR",
         categories=(CATEGORY_MAIN,),
         writable=_COMMON_WRITABLE - {REG_COMFORT_DELAY, REG_COMFORT_DELTA},
-        status_keys={},
+        status_keys=KTR_AIR_STATUS_KEYS,
         alarm_codes=frozenset(),
         off_codes=frozenset(),
-        ambient_register=None,
-        # One dump read flame 1 with what the stove showed not stated.
+        ambient_register=REG_KTR_AMBIENT_TEMP,
+        ambient_divisor=1,
+        # flame read 1 in every phase, off and cold included.
         flame_shows_fire=False,
+        # key=033 said enabled while the timer was off on the display, with
+        # chrono and register 37 at 0.
         schedule_flag_verified=False,
     ),
     # Transcribed from the page of the module: category 2 only, ambient in

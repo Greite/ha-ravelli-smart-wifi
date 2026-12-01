@@ -59,7 +59,11 @@ class FakeModule:
             # From the page of the module: ambient in register 6, water in
             # half degrees in register 1, power 0 MIN or 1 MAX.
             self.categories[2].update({0: 0, 1: 91, 6: 21, 49: 60, 51: 1})
-        if model in (5, 14):
+        if model == 5:
+            # Read on a KTR-AIR stove, off and cold: register 0 at 0, the
+            # room temperature of the display in register 6.
+            self.categories[2].update({0: 0, 6: 9})
+        if model == 14:
             # Both candidate ambient registers hold a value: neither may show.
             self.categories[2].update({0: 43, 6: 21})
         if model == 1:
@@ -67,14 +71,14 @@ class FakeModule:
             # temperature of the remote in register 6.
             self.categories[2].update({0: 0, 6: 21})
         self.extra: dict[str, Any] = capture["extra"]
-        if model == 8:
-            # A KTR-AIR BLDC stove reported a flame in every phase.
+        if model in (5, 8):
+            # KTR-AIR BLDC and KTR-AIR stoves reported a flame in every phase.
             self.extra["flame"] = 1
         if model == 6:
             # Read on a KTR-HYDRO stove, off: flame 1, and chrono 1
             # while key=033 said the schedule was disabled.
             self.extra.update({"flame": 1, "chrono": 1})
-        if model in (5, 11, 12, 14):
+        if model in (11, 12, 14):
             # Whether this board reports a flame is unknown: assume it does.
             self.extra["flame"] = 0
         if model == 1:
