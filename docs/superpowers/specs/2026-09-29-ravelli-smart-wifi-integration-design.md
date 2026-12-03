@@ -431,11 +431,11 @@ Not verified:
 - On STILO: every status code and the off code, which register holds the
   ambient temperature and in which unit, `flame`, which schedule flag the
   stove follows, the ducting registers 184 to 189, and every command.
-- On KTR-AIR: the codes 3 and 6; the restart from eco stop; alarms (an
-  alarm 7 with the pellet lid open and AL6 with the hopper empty were seen
-  on the display, never in a download); which schedule flag the stove
-  follows; the ducting registers 175 and 183 to 193; turning on from Home
-  Assistant, and off while the stove works.
+- On KTR-AIR: the codes 3 and 6; the restart from eco stop; alarms (alarm
+  code 7 shown by Home Assistant with the pellet lid open, and AL6 with the
+  hopper empty, where it was seen not stated; neither in a download); which
+  schedule flag the stove follows; the ducting registers 175 and 183 to 193;
+  turning on from Home Assistant, and off while the stove works.
 - On AIR-TOUCH: the code 6, seen every 30 minutes while the stove worked
   but never on the remote; the value 9 of the alarm register, read on a
   single 5-second poll three times with no alarm on the remote, and the real
