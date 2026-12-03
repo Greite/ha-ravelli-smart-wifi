@@ -115,17 +115,18 @@ AIR_TOUCH_STATUS_KEYS: dict[int, str] = {
     5: "working",
     7: "final_cleaning",
 }
-# Codes of a KTR-AIR stove, read on its display over one cycle started and
-# stopped from the page of the module: 1 "Restart / Cleaning", 2 "Ignition",
-# 4 "Flame Presence", 5 "Work", 7 "Final cleaning". 0 showed OFF twice, but
-# eco stop was never read: until it is, 0 has no key, so off is never skipped
-# there. 3 and 6 were never seen.
+# Codes of a KTR-AIR stove, read on its display over two cycles: 0 OFF, 1
+# "Restart / Cleaning", 2 "Ignition", 4 "Flame Presence", 5 "Work", 7 "Final
+# cleaning", 8 eco stop ("eco" on the remote) for its whole duration. 3 and 6
+# were never seen.
 KTR_AIR_STATUS_KEYS: dict[int, str] = {
+    0: "off",
     1: "waiting_start",
     2: "ignition",
     4: "flame_present",
     5: "working",
     7: "final_cleaning",
+    8: "eco_stop",
 }
 # The page of the module calls 8 and 9 alarms on the RDS boards. Code 9 was
 # seen once with an alarm on the display, 8 never: they are kept to refuse
@@ -260,9 +261,8 @@ SUPPORTED_MODELS: dict[int, StoveModel] = {
     # screen of KTR-AIR BLDC: the main, power and clock registers, and the
     # same ducting registers (175, 183 to 193), not read: category 2 only.
     # Status codes and the room temperature in register 6, in whole degrees,
-    # were read on the display over one cycle. No code is trusted as off
-    # while eco stop was not read: turning on is refused, and off is sent
-    # from 0 too; in 1, 2 and 4 it waits for the flame, as on KTR-AIR BLDC.
+    # were read on the display over two cycles. Only 0 is off: eco stop has
+    # its own code (8), as on KTR-AIR BLDC and KTR-HYDRO.
     5: StoveModel(
         code=5,
         name="KTR-AIR",
@@ -270,7 +270,7 @@ SUPPORTED_MODELS: dict[int, StoveModel] = {
         writable=_COMMON_WRITABLE - {REG_COMFORT_DELAY, REG_COMFORT_DELTA},
         status_keys=KTR_AIR_STATUS_KEYS,
         alarm_codes=frozenset(),
-        off_codes=frozenset(),
+        off_codes=frozenset({0}),
         ambient_register=REG_KTR_AMBIENT_TEMP,
         ambient_divisor=1,
         # flame read 1 in every phase, off and cold included.

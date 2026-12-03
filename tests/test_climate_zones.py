@@ -509,7 +509,7 @@ async def test_stilo(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -
 async def test_ktr_air(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    """Model 5: room temperature in register 6; code 0 is not trusted as off."""
+    """Model 5: room temperature in register 6; code 0 is off."""
     module = await setup_model(hass, aioclient_mock, 5)
     registry = er.async_get(hass)
 
@@ -521,11 +521,10 @@ async def test_ktr_air(
     assert module.count(PATH_GET, key="020", category="6") == 0
 
     stove = climate(hass, "stove")
-    # Code 0 was read as off, but eco stop was never read: it may share it.
     assert module.common[2] == 0
-    assert stove.state == "heat"
-    assert stove.attributes.get("hvac_action") is None
-    assert hass.states.get(entity_id_for(hass, "sensor", "status")).state == "unknown"
+    assert stove.state == "off"
+    assert stove.attributes["hvac_action"] == "off"
+    assert hass.states.get(entity_id_for(hass, "sensor", "status")).state == "off"
     assert stove.attributes["current_temperature"] == 9
     ambient = entity_id_for(hass, "sensor", "ambient_temperature")
     assert float(hass.states.get(ambient).state) == 9
@@ -701,13 +700,14 @@ async def test_unread_board_flame_is_disabled_by_default(
         (6, True, 0, "unknown"),
         (6, False, 0, "off"),
         (6, True, 1, "on"),
-        # Nothing read on HYDRO-RDS, ECO-RDS, STILO or KTR-AIR, and which
-        # flag AIR-TOUCH follows is not known: same caution.
+        # As read on a KTR-AIR stove: enabled with chrono 0, timer off.
+        (5, True, 0, "unknown"),
+        # Nothing read on HYDRO-RDS, ECO-RDS or STILO, and which flag
+        # AIR-TOUCH follows is not known: same caution.
         (11, False, 1, "unknown"),
         (11, True, 0, "unknown"),
         (12, False, 1, "unknown"),
         (14, False, 1, "unknown"),
-        (5, False, 1, "unknown"),
         (1, False, 1, "unknown"),
         # The RDS capture holds chrono 0 with the schedule on: not a signal.
         (7, True, 0, "on"),
@@ -751,7 +751,7 @@ async def test_ktr_hydro_schedule_switch_is_unknown_when_flags_disagree(
 UNREAD_THERMOSTATS = [(11, "stove"), (11, "water"), (12, "stove"), (14, "stove")]
 
 
-@pytest.mark.parametrize(("model", "key"), [*UNREAD_THERMOSTATS, (5, "stove")])
+@pytest.mark.parametrize(("model", "key"), UNREAD_THERMOSTATS)
 @pytest.mark.parametrize("status", [0, 5, 42])
 async def test_unread_board_turn_on_is_refused(
     hass: HomeAssistant,
@@ -760,7 +760,7 @@ async def test_unread_board_turn_on_is_refused(
     key: str,
     status: int,
 ) -> None:
-    """No code of HYDRO-RDS, ECO-RDS, STILO or KTR-AIR is trusted as off."""
+    """No code of HYDRO-RDS, ECO-RDS or STILO is trusted as off."""
     module = await setup_model(hass, aioclient_mock, model)
     module.common[2] = status
 
@@ -871,17 +871,18 @@ def set_alarm(module: FakeModule, alarm: int | None) -> None:
 @pytest.mark.parametrize("alarm", [0, 255, None])
 @pytest.mark.parametrize("flame", [0, 1, 255])
 @pytest.mark.parametrize("status", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 42])
-@pytest.mark.parametrize("key", ["stove", "water"])
-async def test_ktr_hydro_turn_on(
+@pytest.mark.parametrize(("model", "key"), [(6, "stove"), (6, "water"), (5, "stove")])
+async def test_ktr_turn_on(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
+    model: int,
     key: str,
     status: int,
     flame: int,
     alarm: int | None,
 ) -> None:
-    """On is sent from 0 with register 3 read as 0 only."""
-    module = await setup_model(hass, aioclient_mock, 6)
+    """KTR-HYDRO and KTR-AIR: on is sent from 0 with register 3 read as 0 only."""
+    module = await setup_model(hass, aioclient_mock, model)
     module.common[2] = status
     set_alarm(module, alarm)
     module.extra["flame"] = flame
@@ -944,10 +945,9 @@ async def test_ktr_air_turn_off(
     flame: int,
     alarm: int | None,
 ) -> None:
-    """Off waits for the flame in 1, 2 and 4 only; else it is sent, from 0 too.
+    """Off waits for the flame in 1, 2 and 4 only, alarm or not; else it is sent.
 
-    Code 0 is not trusted as off while eco stop was never read on this board:
-    off is not skipped there.
+    Off with an alarm is sent even from code 0.
     """
     module = await setup_model(hass, aioclient_mock, 5)
     module.common[2] = status
@@ -961,7 +961,8 @@ async def test_ktr_air_turn_off(
         sent = 0
     else:
         await call(hass, "stove", "turn_off")
-        sent = 1
+        # Off with register 3 read as 0: nothing to stop.
+        sent = 0 if status == 0 and alarm == 0 else 1
 
     assert module.count(PATH_GET, key="022", status="0") == sent
     assert module.count(PATH_GET, key="022", status="1") == 0
