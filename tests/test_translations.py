@@ -69,6 +69,7 @@ STATUS_STATES = {
     "eco_stop",
     "waiting_start",
     "brazier_cleaning",
+    "alarm",
 }
 
 

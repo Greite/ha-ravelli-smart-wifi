@@ -211,7 +211,8 @@
           "final_cleaning": "Final cleaning",
           "eco_stop": "Eco stop",
           "waiting_start": "Waiting to start",
-          "brazier_cleaning": "Brazier cleaning"
+          "brazier_cleaning": "Brazier cleaning",
+          "alarm": "Alarm"
         }
       },
       "water_temperature": {

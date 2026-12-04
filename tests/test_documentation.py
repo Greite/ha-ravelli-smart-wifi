@@ -181,19 +181,17 @@ def test_readme_describes_every_entity() -> None:
 
 
 def test_readme_states_what_ktr_air_shows_and_what_is_not_verified() -> None:
-    """Code 6 of KTR-AIR has a name; the writes from Home Assistant are open."""
+    """Codes 6 and 10 of KTR-AIR have a name; the alarm keeps the stove on."""
     lines = README.splitlines()
     status = next(line for line in lines if line.startswith('| Sensor "Status" |'))
     assert (
         "On KTR-AIR: off, waiting to start, ignition, flame present, working,"
         " brazier cleaning" in status
     )
-    assert "the code 3 shows as unknown. On KTR-AIR BLDC" in status
+    assert "final cleaning, eco stop and alarm; the code 3 shows as unknown" in status
     board = next(line for line in lines if line.startswith("| KTR-AIR |"))
-    assert (
-        "The target, the power and the clock set from Home Assistant, and alarms,"
-        " are not verified on this board" in board
-    )
+    assert "target, power and clock set from Home Assistant" in board
+    assert "the thermostat stays on during an alarm" in board
 
 
 def test_readme_says_what_the_hardware_sessions_showed() -> None:

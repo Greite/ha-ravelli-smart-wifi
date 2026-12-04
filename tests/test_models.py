@@ -338,6 +338,8 @@ def test_unread_board_status_means_nothing(model: int, code: int) -> None:
         # Eco stop restarts by itself.
         (8, "eco_stop", True, False),
         (9, "unknown", True, False),
+        # "ALARM" on the display, once, with AL7: it stays on, off is sent.
+        (10, "alarm", True, False),
         (42, "unknown", True, False),
     ],
 )

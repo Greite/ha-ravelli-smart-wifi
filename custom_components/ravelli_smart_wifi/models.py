@@ -120,7 +120,9 @@ AIR_TOUCH_STATUS_KEYS: dict[int, str] = {
 # brazier cleaning, seen once two hours into work for up to a minute with the
 # extractor at full speed, then back to 5, 7 "Final cleaning", 8 eco stop
 # ("eco" on the remote) for its whole duration, which restarts through 1, 2,
-# 4 and 5. 3 was never seen.
+# 4 and 5, 10 "ALARM", seen once with AL7 and the extractor at full speed:
+# what the stove does then is not known, so it stays on, with no action. 3
+# was never seen.
 KTR_AIR_STATUS_KEYS: dict[int, str] = {
     0: "off",
     1: "waiting_start",
@@ -130,6 +132,7 @@ KTR_AIR_STATUS_KEYS: dict[int, str] = {
     6: "brazier_cleaning",
     7: "final_cleaning",
     8: "eco_stop",
+    10: "alarm",
 }
 # The page of the module calls 8 and 9 alarms on the RDS boards. Code 9 was
 # seen once with an alarm on the display, 8 never: they are kept to refuse

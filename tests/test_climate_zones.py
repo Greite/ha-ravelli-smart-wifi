@@ -544,6 +544,8 @@ async def test_ktr_air(
         (6, "brazier_cleaning", "heating"),
         (7, "final_cleaning", "off"),
         (8, "eco_stop", "idle"),
+        # "ALARM" on the display, once, with AL7: what the stove does is open.
+        (10, "alarm", None),
     ],
 )
 async def test_ktr_air_status_is_shown_and_stays_on(
@@ -551,9 +553,9 @@ async def test_ktr_air_status_is_shown_and_stays_on(
     aioclient_mock: AiohttpClientMocker,
     status: int,
     key: str,
-    action: str,
+    action: str | None,
 ) -> None:
-    """Every code but 0 keeps the thermostat on, brazier cleaning included."""
+    """Every code but 0 keeps the thermostat on, brazier cleaning and alarm too."""
     module = await setup_model(hass, aioclient_mock, 5)
     module.common[2] = status
     await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
@@ -562,7 +564,7 @@ async def test_ktr_air_status_is_shown_and_stays_on(
     assert hass.states.get(entity_id_for(hass, "sensor", "status")).state == key
     state = climate(hass, "stove")
     assert state.state == "heat"
-    assert state.attributes["hvac_action"] == action
+    assert state.attributes.get("hvac_action") == action
 
 
 @pytest.mark.usefixtures("enable_all_entities")
@@ -900,7 +902,7 @@ def set_alarm(module: FakeModule, alarm: int | None) -> None:
 
 @pytest.mark.parametrize("alarm", [0, 255, None])
 @pytest.mark.parametrize("flame", [0, 1, 255])
-@pytest.mark.parametrize("status", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 42])
+@pytest.mark.parametrize("status", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 42])
 @pytest.mark.parametrize(("model", "key"), [(6, "stove"), (6, "water"), (5, "stove")])
 async def test_ktr_turn_on(
     hass: HomeAssistant,
@@ -967,7 +969,7 @@ async def test_ktr_hydro_turn_off(
 
 @pytest.mark.parametrize("alarm", [0, 255, None])
 @pytest.mark.parametrize("flame", [0, 1, 255])
-@pytest.mark.parametrize("status", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 42])
+@pytest.mark.parametrize("status", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 42])
 async def test_ktr_air_turn_off(
     hass: HomeAssistant,
     aioclient_mock: AiohttpClientMocker,
