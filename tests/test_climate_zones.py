@@ -535,6 +535,36 @@ async def test_ktr_air(
     assert module.categories[2][51] == 4
 
 
+@pytest.mark.parametrize(
+    ("status", "key", "action"),
+    [
+        (1, "waiting_start", "preheating"),
+        (5, "working", "heating"),
+        # Read on the display two hours into work, then back to work.
+        (6, "brazier_cleaning", "heating"),
+        (7, "final_cleaning", "off"),
+        (8, "eco_stop", "idle"),
+    ],
+)
+async def test_ktr_air_status_is_shown_and_stays_on(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    status: int,
+    key: str,
+    action: str,
+) -> None:
+    """Every code but 0 keeps the thermostat on, brazier cleaning included."""
+    module = await setup_model(hass, aioclient_mock, 5)
+    module.common[2] = status
+    await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+    assert hass.states.get(entity_id_for(hass, "sensor", "status")).state == key
+    state = climate(hass, "stove")
+    assert state.state == "heat"
+    assert state.attributes["hvac_action"] == action
+
+
 @pytest.mark.usefixtures("enable_all_entities")
 async def test_air_touch(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker

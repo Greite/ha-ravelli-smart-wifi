@@ -26,6 +26,7 @@ from .coordinator import RavelliConfigEntry, RavelliCoordinator, RavelliData
 from .entity import RavelliEntity
 from .models import (
     FAN_OPTIONS,
+    KTR_AIR_STATUS_KEYS,
     KTR_STATUS_KEYS,
     REG_ALARM,
     STATUS_KEYS,
@@ -63,7 +64,15 @@ SENSORS: tuple[RavelliSensorDescription, ...] = (
     RavelliSensorDescription(
         key="status",
         device_class=SensorDeviceClass.ENUM,
-        options=list(dict.fromkeys([*STATUS_KEYS.values(), *KTR_STATUS_KEYS.values()])),
+        options=list(
+            dict.fromkeys(
+                [
+                    *STATUS_KEYS.values(),
+                    *KTR_STATUS_KEYS.values(),
+                    *KTR_AIR_STATUS_KEYS.values(),
+                ]
+            )
+        ),
         value_fn=_status,
         raw_fn=lambda data: data.state.status_code,
     ),

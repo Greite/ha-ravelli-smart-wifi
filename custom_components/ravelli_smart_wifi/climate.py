@@ -53,6 +53,7 @@ HVAC_ACTIONS: dict[str, HVACAction] = {
     "final_cleaning": HVACAction.OFF,
     "eco_stop": HVACAction.IDLE,
     "waiting_start": HVACAction.PREHEATING,
+    "brazier_cleaning": HVACAction.HEATING,
 }
 
 

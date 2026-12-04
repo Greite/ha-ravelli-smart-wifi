@@ -210,7 +210,8 @@
           "working": "Travail",
           "final_cleaning": "Nettoyage final",
           "eco_stop": "Eco stop",
-          "waiting_start": "Attente démarrage"
+          "waiting_start": "Attente démarrage",
+          "brazier_cleaning": "Nettoyage du brasier"
         }
       },
       "water_temperature": {

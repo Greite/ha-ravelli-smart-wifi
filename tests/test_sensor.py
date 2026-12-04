@@ -30,6 +30,7 @@ STATUS_OPTIONS = [
     "final_cleaning",
     "eco_stop",
     "waiting_start",
+    "brazier_cleaning",
 ]
 
 

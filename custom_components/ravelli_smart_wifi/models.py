@@ -115,16 +115,19 @@ AIR_TOUCH_STATUS_KEYS: dict[int, str] = {
     5: "working",
     7: "final_cleaning",
 }
-# Codes of a KTR-AIR stove, read on its display over two cycles: 0 OFF, 1
-# "Restart / Cleaning", 2 "Ignition", 4 "Flame Presence", 5 "Work", 7 "Final
-# cleaning", 8 eco stop ("eco" on the remote) for its whole duration. 3 and 6
-# were never seen.
+# Codes of a KTR-AIR stove, read on its display over three cycles: 0 OFF, 1
+# "Restart / Cleaning", 2 "Ignition", 4 "Flame Presence", 5 "Work", 6
+# brazier cleaning, seen once two hours into work for up to a minute with the
+# extractor at full speed, then back to 5, 7 "Final cleaning", 8 eco stop
+# ("eco" on the remote) for its whole duration, which restarts through 1, 2,
+# 4 and 5. 3 was never seen.
 KTR_AIR_STATUS_KEYS: dict[int, str] = {
     0: "off",
     1: "waiting_start",
     2: "ignition",
     4: "flame_present",
     5: "working",
+    6: "brazier_cleaning",
     7: "final_cleaning",
     8: "eco_stop",
 }
@@ -261,7 +264,7 @@ SUPPORTED_MODELS: dict[int, StoveModel] = {
     # screen of KTR-AIR BLDC: the main, power and clock registers, and the
     # same ducting registers (175, 183 to 193), not read: category 2 only.
     # Status codes and the room temperature in register 6, in whole degrees,
-    # were read on the display over two cycles. Only 0 is off: eco stop has
+    # were read on the display over three cycles. Only 0 is off: eco stop has
     # its own code (8), as on KTR-AIR BLDC and KTR-HYDRO.
     5: StoveModel(
         code=5,

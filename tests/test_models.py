@@ -332,7 +332,8 @@ def test_unread_board_status_means_nothing(model: int, code: int) -> None:
         (3, "unknown", True, False),
         (4, "flame_present", True, True),
         (5, "working", True, False),
-        (6, "unknown", True, False),
+        # Read on the display two hours into work, then back to work.
+        (6, "brazier_cleaning", True, False),
         (7, "final_cleaning", True, False),
         # Eco stop restarts by itself.
         (8, "eco_stop", True, False),
@@ -341,7 +342,7 @@ def test_unread_board_status_means_nothing(model: int, code: int) -> None:
     ],
 )
 def test_ktr_air_status(code: int, key: str, is_on: bool, igniting: bool) -> None:
-    """Model 5 codes read on its display over two cycles; only 0 is off."""
+    """Model 5 codes read on its display over three cycles; only 0 is off."""
     decoded = state({2: code}, model=5)
 
     assert decoded.status_key == key
