@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      # Pinned to the Home Assistant minimum of hacs.json (tests/test_manifest.py):
+      # raising it is a release decision.
+      - dependency-name: pytest-homeassistant
