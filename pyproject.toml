@@ -9,7 +9,7 @@ dependencies = []
 dev = [
     "getmac==0.9.6",
     "pytest-homeassistant==2026.12.0",
-    "ruff==0.16.9",
+    "ruff==0.17.6",
 ]
 
 [tool.uv]
