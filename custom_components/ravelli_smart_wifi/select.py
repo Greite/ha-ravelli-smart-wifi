@@ -10,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import DOMAIN
 from .coordinator import RavelliConfigEntry, RavelliCoordinator
 from .entity import RavelliEntity
-from .models import FAN_OPTIONS, REG_KTR_DUCT_FAN, option
+from .models import FAN_OPTIONS, option
 
 # Selects of the 2026.10.6b4 to 2026.11.1b2 betas, removed: they moved no air.
 # ponytail: drop this cleanup once no beta install holds them.
@@ -31,12 +31,12 @@ async def async_setup_entry(
         ):
             registry.async_remove(entity_id)
     coordinator = entry.runtime_data
-    if coordinator.model.ktr_ducting and coordinator.data.state.has_ducting_controls:
+    if coordinator.model.ktr_ducting and coordinator.data.state.ducting_fan_register:
         async_add_entities([RavelliDuctingFan(coordinator)])
 
 
 class RavelliDuctingFan(RavelliEntity, SelectEntity):
-    """Register 188, written with the raw value of the option."""
+    """The register of the ducting configuration, written with the raw value."""
 
     _attr_options = list(FAN_OPTIONS)
 
@@ -47,15 +47,24 @@ class RavelliDuctingFan(RavelliEntity, SelectEntity):
     @property
     def available(self) -> bool:
         """Unavailable once the stove leaves the configuration read."""
-        return super().available and self.coordinator.data.state.has_ducting_controls
+        return (
+            super().available
+            and self.coordinator.data.state.ducting_fan_register is not None
+        )
 
     @property
     def current_option(self) -> str | None:
         """Return the option of the raw value."""
-        return option(FAN_OPTIONS, self.coordinator.data.state.raw(REG_KTR_DUCT_FAN))
+        state = self.coordinator.data.state
+        register = state.ducting_fan_register
+        return option(FAN_OPTIONS, None if register is None else state.raw(register))
 
     async def async_select_option(self, option: str) -> None:
-        """Write the raw value of the option."""
+        """Write the raw value of the option to the register of the last poll.
+
+        The coordinator refuses it if the configuration changed since.
+        """
         await self.coordinator.async_write_register(
-            REG_KTR_DUCT_FAN, FAN_OPTIONS.index(option)
+            self.coordinator.data.state.ducting_fan_register,
+            FAN_OPTIONS.index(option),
         )

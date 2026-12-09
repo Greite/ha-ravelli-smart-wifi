@@ -35,13 +35,16 @@ REG_KTR_DUCT_CONFIG = 175
 REG_KTR_FRONT_FAN = 187
 REG_KTR_DUCT_FAN = 188
 # Ducting configuration (register 175, set by the installer) decides which
-# ducting registers the page of the module shows. Only two were read on a
-# stove. In 3, 187 is the front fan, as the remote shows it. In 2, 188 is the
-# rear left fan (the vendor app calls it front): no register was identified
-# for the rear right fan, and 189 (direction) and 190 (split), stored and
-# shown by the app, moved no air, so neither is written.
+# ducting registers the page of the module shows and what they mean. Three
+# were read on a stove. In 3, 187 is the front fan, as the remote shows it.
+# In 2, 188 is the rear left fan (the vendor app calls it front): no register
+# was identified for the rear right fan, and 189 (direction) and 190 (split),
+# stored and shown by the app, moved no air, so neither is written. In 4, the
+# page calls 187 the rear fan, and 187 followed it on a stove whose only rear
+# outlet is on the left; what 188 holds there was not read.
 KTR_FRONT_FAN_CONFIG = 3
-KTR_DUCT_CONTROLS_CONFIG = 2
+# Register of the rear left fan, per ducting configuration.
+KTR_REAR_FAN_REGISTERS = {2: REG_KTR_DUCT_FAN, 4: REG_KTR_FRONT_FAN}
 
 # Options of the KTR-AIR BLDC fan registers, indexed by raw value.
 FAN_OPTIONS = ("0", "1", "2", "3", "4", "5", "auto")
@@ -158,6 +161,7 @@ WRITE_BOUNDS: dict[int, tuple[int, int]] = {
     REG_COMFORT_DELTA: (0, 20),
     REG_DUCT_RIGHT_SETPOINT: (DUCT_OFF, 41),
     REG_DUCT_LEFT_SETPOINT: (DUCT_OFF, 41),
+    REG_KTR_FRONT_FAN: (0, 6),
     REG_KTR_DUCT_FAN: (0, 6),
 }
 
@@ -326,8 +330,10 @@ SUPPORTED_MODELS: dict[int, StoveModel] = {
         code=8,
         name="KTR-AIR BLDC",
         categories=(CATEGORY_MAIN, CATEGORY_DUCTING),
+        # 187 and 188 are written only as the rear left fan of the ducting
+        # configuration read under the lock: 187 is the front fan in 3.
         writable=(_COMMON_WRITABLE - {REG_COMFORT_DELAY, REG_COMFORT_DELTA})
-        | {REG_KTR_DUCT_FAN},
+        | {REG_KTR_FRONT_FAN, REG_KTR_DUCT_FAN},
         status_keys=KTR_STATUS_KEYS,
         alarm_codes=frozenset(),
         off_codes=frozenset({0}),
@@ -536,9 +542,9 @@ class StoveState:
         return option(FAN_OPTIONS, None if register is None else self.raw(register))
 
     @property
-    def has_ducting_controls(self) -> bool:
-        """Whether register 188 means what was read on a stove."""
-        return self.raw(REG_KTR_DUCT_CONFIG) == KTR_DUCT_CONTROLS_CONFIG
+    def ducting_fan_register(self) -> int | None:
+        """Register of the rear left fan in the ducting configuration of the stove."""
+        return KTR_REAR_FAN_REGISTERS.get(self.raw(REG_KTR_DUCT_CONFIG))
 
     @property
     def is_manual(self) -> bool:

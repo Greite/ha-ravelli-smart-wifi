@@ -171,6 +171,7 @@ def test_readme_describes_every_entity() -> None:
         in README
     )
     assert 'Select "Rear left fan"' in README
+    assert "only on the two ducting setups it was read on" in README
     assert "on another setup it is not created" in README
     assert "No register for the rear right fan was identified" in README
     assert (

@@ -32,8 +32,8 @@ from .const import (
 from .models import (
     CATEGORY_DUCTING,
     CATEGORY_MAIN,
+    KTR_REAR_FAN_REGISTERS,
     REG_ALARM,
-    REG_KTR_DUCT_FAN,
     SLOT_COUNT,
     SUPPORTED_MODELS,
     InvalidPayloadError,
@@ -257,13 +257,13 @@ class RavelliCoordinator(DataUpdateCoordinator[RavelliData]):
         self._validate(register, value)
 
         async def command() -> None:
-            if register == REG_KTR_DUCT_FAN:
+            if register in KTR_REAR_FAN_REGISTERS.values():
                 # Its meaning depends on register 175: read it again under
                 # the lock, as the last poll may be older than the command.
                 payload = await self.client.get_registers(CATEGORY_DUCTING)
                 self._check_model(read_model(payload))
                 state = StoveState.from_payloads([payload])
-                if not state.has_ducting_controls:
+                if state.ducting_fan_register != register:
                     raise _invalid("ducting_setup_not_verified")
             else:
                 await self._async_check_board()
@@ -280,8 +280,8 @@ class RavelliCoordinator(DataUpdateCoordinator[RavelliData]):
         under the same lock, after off and before on: no other order can come
         in between. A mode refused at the first read writes nothing; an on
         refused at the read after the target leaves the target written. The
-        ducting check of register 188 lives in async_write_register only:
-        never pass that register here.
+        ducting check of registers 187 and 188 lives in async_write_register
+        only: never pass those registers here.
         """
         if on and not self.model.off_verified:
             # No status code of this board was read as off: Home Assistant
