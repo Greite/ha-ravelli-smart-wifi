@@ -1,0 +1,13 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "schedule:monthly"],
+  "github-actions": { "enabled": false },
+  "vulnerabilityAlerts": { "enabled": false },
+  "packageRules": [
+    {
+      "description": "Pinned to the Home Assistant minimum of hacs.json (tests/test_manifest.py): raising it is a release decision.",
+      "matchPackageNames": ["pytest-homeassistant"],
+      "enabled": false
+    }
+  ]
+}
